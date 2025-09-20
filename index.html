@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Age Calculator</title>
+  <style>
+    :root {
+      --card: #111827cc; /* semi-transparent */
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --ring: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+
+  /* ✅ New background (calendar theme) */
+background: url("https://images.unsplash.com/photo-1508962914676-134849a727f0?auto=format&fit=crop&w=1950&q=80")
+            no-repeat center center fixed;
+background-size: cover;
+  color: var(--text);
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+
+    .wrap { width: 100%; max-width: 720px; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      padding: 24px;
+      backdrop-filter: blur(8px);
+    }
+    h1 { margin: 0 0 8px; font-weight: 700; letter-spacing: .3px; }
+    p.sub { margin: 0 0 16px; color: var(--muted); }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin: 18px 0 8px; align-items: end; }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    input[type="date"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--ring);
+      background: rgba(0,0,0,0.6);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="date"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(34,197,94,.15);
+    }
+    button {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: linear-gradient(180deg, #16a34a, #15803d);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .error { color: var(--danger); margin: 4px 0 0; font-size: 14px; min-height: 20px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-top: 16px;
+    }
+    .stat {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .stat h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    footer { margin-top: 12px; color: var(--muted); font-size: 12px; text-align: center; }
+    .note { margin-top: 8px; color: #a5b4fc; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Age Calculator</h1>
+      <p class="sub">Find your exact age in years, months, and days with time and your next birthday.</p>
+
+      <div class="row">
+        <div>
+          <label for="dob">Date of Birth</label>
+          <input id="dob" type="date" max="" />
+          <div id="err" class="error"></div>
+        </div>
+        <div>
+          <button id="calcBtn">Calculate</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="stat">
+          <h3>Exact Age</h3>
+          <div class="val" id="ageExact">—</div>
+          <div class="muted" id="ageDays">—</div>
+        </div>
+        <div class="stat">
+          <h3>Born On</h3>
+          <div class="val" id="bornOn">—</div>
+          <div class="muted" id="bornDow">—</div>
+        </div>
+        <div class="stat">
+          <h3>Next Birthday</h3>
+          <div class="val" id="nextBday">—</div>
+          <div class="muted" id="daysToGo">—</div>
+        </div>
+      </div>
+
+      <div class="note" id="note"></div>
+
+      <footer>Check with anu's app.</footer>
+    </div>
+  </div>
+
+  <script>
+    const pad = (n) => n.toString().padStart(2, "0");
+    const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+    const fmtDate = (d) =>
+      `${pad(d.getDate())}-${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}-${d.getFullYear()}`;
+    const weekday = (d) =>
+      ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()];
+    const atNoon = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
+
+    function computeAge(birthDate) {
+      const today = atNoon(new Date());
+      const birth = atNoon(birthDate);
+      if (birth > today) return { error: "Birth date cannot be in the future." };
+
+      let years = today.getFullYear() - birth.getFullYear();
+      let months = today.getMonth() - birth.getMonth();
+      let days = today.getDate() - birth.getDate();
+
+      if (days < 0) {
+        months -= 1;
+        const prevMonth = (today.getMonth() - 1 + 12) % 12;
+        const prevYear = prevMonth === 11 ? today.getFullYear() - 1 : today.getFullYear();
+        days += daysInMonth(prevYear, prevMonth);
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+
+      const totalDays = Math.floor((today - birth) / 86400000);
+
+      const dobMonth = birth.getMonth();
+      const dobDay = birth.getDate();
+      const thisYear = today.getFullYear();
+      const safeDayForYear = (y) => {
+        if (dobMonth === 1 && dobDay === 29 && !isLeap(y)) return 28;
+        return dobDay;
+      };
+
+      let next = atNoon(new Date(thisYear, dobMonth, safeDayForYear(thisYear)));
+      if (next < atNoon(new Date(thisYear, today.getMonth(), today.getDate()))) {
+        next = atNoon(new Date(thisYear + 1, dobMonth, safeDayForYear(thisYear + 1)));
+      }
+      const daysToNext = Math.round((next - today) / 86400000);
+
+      return {
+        years, months, days,
+        totalDays,
+        bornOn: fmtDate(birth),
+        bornDow: weekday(birth),
+        nextBirthday: fmtDate(next),
+        nextDow: weekday(next),
+        daysToNext
+      };
+    }
+
+    const dobEl = document.getElementById("dob");
+    const errEl = document.getElementById("err");
+    const btn = document.getElementById("calcBtn");
+    const ageExactEl = document.getElementById("ageExact");
+    const ageDaysEl = document.getElementById("ageDays");
+    const bornOnEl = document.getElementById("bornOn");
+    const bornDowEl = document.getElementById("bornDow");
+    const nextBdayEl = document.getElementById("nextBday");
+    const daysToGoEl = document.getElementById("daysToGo");
+    const noteEl = document.getElementById("note");
+
+    (function setMaxToday(){
+      const t = new Date();
+      dobEl.max = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+    })();
+
+    function showResult(r) {
+      if (r.error) {
+        errEl.textContent = r.error;
+        ageExactEl.textContent = "—";
+        ageDaysEl.textContent = "—";
+        bornOnEl.textContent = "—";
+        bornDowEl.textContent = "—";
+        nextBdayEl.textContent = "—";
+        daysToGoEl.textContent = "—";
+        noteEl.textContent = "";
+        return;
+      }
+      errEl.textContent = "";
+      ageExactEl.textContent = `${r.years} years, ${r.months} months, ${r.days} days`;
+      ageDaysEl.textContent = `${r.totalDays.toLocaleString()} total days old`;
+      bornOnEl.textContent = r.bornOn;
+      bornDowEl.textContent = r.bornDow;
+      nextBdayEl.textContent = `${r.nextBirthday} (${r.nextDow})`;
+      daysToGoEl.textContent = `${r.daysToNext} day${r.daysToNext === 1 ? "" : "s"} to go`;
+      noteEl.textContent = (dobEl.value.endsWith("-02-29"))
+        ? "Note: For Feb 29 birthdays, this calculator uses Feb 28 in non-leap years."
+        : "";
+    }
+
+    function run() {
+      const v = dobEl.value;
+      if (!v) {
+        errEl.textContent = "Please select your date of birth.";
+        return;
+      }
+      const [y, m, d] = v.split("-").map(Number);
+      const birth = new Date(y, m - 1, d, 12);
+      if (isNaN(birth.getTime())) {
+        errEl.textContent = "Invalid date. Please re-enter.";
+        return;
+      }
+      showResult(computeAge(birth));
+    }
+
+    btn.addEventListener("click", run);
+    dobEl.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  </script>
+</body>
+</html>
